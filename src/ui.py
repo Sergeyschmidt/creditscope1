@@ -78,7 +78,7 @@ def hero(subtitle: str, pills: list, warn_pill: str | None = None):
         chips += f'<span class="pill warn">{warn_pill}</span>'
     st.markdown(
         f'<div class="hero"><div><div class="eyebrow">Kreditrisiko-Analyse</div><h1>CreditScope</h1>'
-        f'<p>{subtitle}</p></div><div class="pills">{chips}</div></div>', unsafe_allow_html=True)
+        f'<p>{subtitle}</p></div>' + (f'<div class="pills">{chips}</div>' if chips else '') + '</div>', unsafe_allow_html=True)
 
 
 def _pos(p: float) -> float:

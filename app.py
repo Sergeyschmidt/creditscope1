@@ -1,4 +1,4 @@
-"""CreditScope - Kreditrisiko-Scoring mit erklärbarem ML, Szenarien, Portfolio-Sicht und Claude-Assistent."""
+"""CreditScope - Kreditrisiko-Scoring mit erklärbarem ML, Szenarien und Claude-Assistent."""
 import json
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ import ui  # noqa: E402
 import viz  # noqa: E402
 from analysis import (SCENARIOS, Blend, apply_shocks, feature_curve, heatmap_grid, implied_cost_of_debt,  # noqa: E402
                       percentile_better, predict_many, rating_breaks, revenue_curve, run_scenarios,
-                      score_portfolio)
+                      )
 from features import (FEATURE_BETTER, FEATURE_FORMULA, FEATURE_INFO, FEATURES, RAW_COLUMNS,  # noqa: E402
                       altman_z, compute_features, pd_to_rating)
 from data_live import fetch_latest, search_company  # noqa: E402
@@ -160,7 +160,7 @@ with st.sidebar:
             if rm:
                 st.caption(f"Geladen: {rm['name']}, Werte in Mio. USD. Tatsächlicher Ausgang im Folgejahr: "
                            f"{rm.get('outcome', 'unbekannt')}.")
-    st.caption("Gilt für alle Tabs: Analyse, Szenarien, Portfolio und Memo.")
+    st.caption("Gilt für alle Tabs: Analyse, Szenarien und Memo.")
     st.header("Modell")
     MODE_LABEL = st.radio("Scoring-Modell", ["Ensemble (Ø beider Modelle)", "Gradient Boosting", "Logistische Regression"],
                           help="Gradient Boosting rechnet stufenförmig, die logistische Regression glatt. "
@@ -176,7 +176,7 @@ with st.sidebar:
     rf = st.slider("Risikoloser Zins (%)", 0.0, 6.0, 3.0, 0.25) / 100
     cm = st.slider("Deckungsbeitragsquote (Stresstest)", 10, 70, 35, 5, help="Wie stark Umsatzänderungen auf das EBIT durchschlagen") / 100
     tax = st.slider("Steuersatz (Stresstest)", 0, 40, 25, 5) / 100
-    st.caption("Diese Annahmen wirken auf Szenarien, Portfolio und Fremdkapitalkosten.")
+    st.caption("Diese Annahmen wirken auf Szenarien und Fremdkapitalkosten.")
 
 
 model = Blend(gb, lrb, MODE, train_rate=metrics["base_rate"], target_rate=TARGET)
@@ -188,16 +188,15 @@ def score(raw: pd.DataFrame):
 
 
 ui.hero("Wie wahrscheinlich gerät ein Unternehmen im Folgejahr in Zahlungsnot? Erklärbares Machine Learning, "
-        "Stresstests und Portfolio-Sicht in einem Werkzeug.",
-        ["Gradient Boosting + Regression", "SHAP-Erklärung", "Szenarien", "Claude-API"],
-        "Demo-Daten (synthetisch)" if metrics["data_source"] == "synthetic" else None)
+        "Stresstests und KI-Assistent in einem Werkzeug.",
+        [], None)
 
 _act = (st.session_state.get("live_meta") or {}).get("name") if st.session_state.get("last_src") == "live" else \
        (st.session_state.get("ref_meta") or {}).get("name") if st.session_state.get("last_src") == "ref" else None
 if _act:
     st.markdown(f"**Aktive Firma:** {_act}. Alle Tabs rechnen mit diesen Werten (Eingaben im Analyse-Tab änderbar).")
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
-    ["Analyse", "Szenarien & Stress", "Portfolio", "Modellqualität", "KI-Assistent (Claude)", "Methodik"])
+tab1, tab2, tab4, tab5, tab6 = st.tabs(
+    ["Analyse", "Szenarien & Stress", "Modellqualität", "KI-Assistent (Claude)", "Methodik"])
 
 # =====================================================================================
 with tab1:
@@ -317,49 +316,6 @@ with tab2:
     f3.metric("Fremdkapitalkosten (Szenario)", f"{kd1 * 100:.2f} %", f"{(kd1 - kd0) * 100:+.2f} pp", delta_color="inverse")
     st.caption("Vereinfachte Näherung: Risikoaufschlag ≈ PD × LGD, Fremdkapitalkosten = risikoloser Zins + Aufschlag. "
                "Das Ergebnis lässt sich als Fremdkapitalkostensatz in einer WACC-Rechnung weiterverwenden.")
-
-# =====================================================================================
-with tab3:
-    st.subheader("Kreditportfolio")
-    mode = st.radio("Datenquelle", ["Demo-Portfolio (30 Firmen)", "CSV hochladen"], horizontal=True)
-    df_in = None
-    if mode.startswith("Demo"):
-        df_in = panel.sample(30, random_state=3).reset_index(drop=True)
-        df_in["exposure"] = np.random.default_rng(3).uniform(5, 50, 30).round(1)
-    else:
-        st.write("Spalten: `company`, " + ", ".join(f"`{c}`" for c in RAW_COLUMNS) + ", optional `exposure` (Mio.)")
-        up = st.file_uploader("CSV", type="csv", key="pf_up")
-        if up:
-            d = pd.read_csv(up)
-            miss = [c for c in ["company"] + RAW_COLUMNS if c not in d.columns]
-            if miss:
-                st.error(f"Fehlende Spalten: {miss}")
-            else:
-                df_in = d
-    if df_in is not None:
-        pf = score_portfolio(model, df_in, lgd)
-        tot = pf["exposure"].sum()
-        wpd = float((pf["PD"] * pf["exposure"]).sum() / tot)
-        el = float(pf["EL"].sum())
-        risky = float(pf.loc[pf["Rating"].isin(["CCC", "D-Gefahr"]), "exposure"].sum() / tot)
-        a, b, c, d, e = st.columns(5)
-        a.metric("Gesamtexposure", f"{tot:,.0f} Mio.")
-        b.metric("Ø PD (gewichtet)", f"{wpd:.1%}")
-        c.metric("Expected Loss", f"{el:,.1f} Mio.")
-        d.metric("EL-Quote", f"{el / tot:.2%}")
-        e.metric("Anteil CCC/D", f"{risky:.0%}")
-        p1, p2 = st.columns(2)
-        p1.plotly_chart(viz.rating_dist(pf), width="stretch", key="p-rating")
-        p2.plotly_chart(viz.pd_hist(pf["PD"].values), width="stretch", key="p-hist")
-        p3, p4 = st.columns(2)
-        p3.plotly_chart(viz.el_bar(pf), width="stretch", key="p-el")
-        top5 = pf.sort_values("exposure", ascending=False).head(5)["exposure"].sum() / tot
-        p4.metric("Konzentration: größte 5 Kredite", f"{top5:.0%} des Exposures")
-        p4.caption("Expected Loss = PD × LGD × Exposure. Ein hoher Anteil weniger Kredite deutet auf Klumpenrisiko hin.")
-        show = pf[["company", "exposure", "PD", "Rating", "EL"]].sort_values("EL", ascending=False)
-        st.dataframe(show.assign(PD=(show["PD"] * 100).round(2)).rename(columns={"PD": "PD (%)", "exposure": "Exposure", "EL": "Expected Loss"}),
-                     hide_index=True, width="stretch")
-        st.download_button("Ergebnis als CSV", pf.to_csv(index=False).encode(), "creditscope_portfolio.csv")
 
 # =====================================================================================
 with tab4:
