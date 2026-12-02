@@ -240,7 +240,6 @@ with tab1:
         tc[i % 3].button(f"{lab}: {X[f].iloc[0]:.2f}", key=f"tile-{f}", on_click=pick_tile, args=(lab,),
                          type="primary" if st.session_state["detail_feat"] == lab else "secondary", width="stretch")
 
-    st.selectbox("Gewählte Kennzahl", LABELS_F, key="detail_feat")
     fk = LABEL2KEY[st.session_state["detail_feat"]]
     v = float(X[fk].iloc[0])
     popf = pop[fk]
