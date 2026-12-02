@@ -101,6 +101,10 @@ Beiträge zum Risiko (Log-Odds, positiv = erhöht das Risiko):
 
 Gliederung mit kurzen Überschriften: 1. Einschätzung, 2. Wichtigste Treiber, 3. Auffälligkeiten und Risiken, 4. Empfehlung für die weitere Prüfung.
 Weise am Ende in einem Satz auf die Grenzen des Modells hin: {ctx['limits']}"""
-    msg = client.messages.create(model=model, max_tokens=900,
+    msg = client.messages.create(model=model, max_tokens=2500,
                                  messages=[{"role": "user", "content": prompt}])
-    return "".join(b.text for b in msg.content if getattr(b, "type", None) == "text")
+    text = "".join(b.text for b in msg.content if getattr(b, "type", None) == "text").strip()
+    if not text:
+        kinds = [getattr(b, "type", "?") for b in msg.content]
+        raise ValueError(f"Claude hat keinen Text geliefert (stop_reason={msg.stop_reason}, Blöcke={kinds}).")
+    return text

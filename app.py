@@ -415,7 +415,9 @@ with tab5:
     st.divider()
     st.subheader("2) Kreditmemo aus dem aktuellen Ergebnis")
     st.caption("Claude formuliert nur auf Basis der Modellzahlen, ohne eigene Fakten. Szenario-Ergebnisse fließen mit ein.")
-    if st.button("Kreditmemo erstellen", disabled=client is None):
+    if client is None:
+        st.warning("Kein API-Key gefunden: In Streamlit unter Settings → Secrets ANTHROPIC_API_KEY eintragen.")
+    if st.button("Kreditmemo erstellen", disabled=client is None, key="btn_memo"):
         drivers = sorted(zip(LABELS_F, drv[0]), key=lambda t: abs(t[1]), reverse=True)
         ctx = dict(pd=pdv, rating=rating, z=z, zone=zone,
                    features={FEATURE_INFO[f][0]: round(float(X[f].iloc[0]), 3) for f in FEATURES},
@@ -427,7 +429,9 @@ with tab5:
         try:
             with st.spinner("Claude schreibt das Memo ..."):
                 st.session_state["memo"] = write_memo(ctx, client, get_model())
+            st.success("Memo erstellt.")
         except Exception as e:  # noqa: BLE001
+            st.session_state.pop("memo", None)
             st.error(f"Memo fehlgeschlagen: {e}")
     if st.session_state.get("memo"):
         st.markdown(st.session_state["memo"])
