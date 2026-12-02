@@ -252,10 +252,20 @@ with tab1:
     pd_med = float(model.predict_proba(X_med)[:, 1][0])
 
     d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Wert", f"{v:.2f}")
-    d2.metric("Besser als Vergleichsfirmen", f"{pct:.0%}")
-    d3.metric("Beitrag zum Risiko", f"{contrib:+.2f}", "erhöht Risiko" if contrib > 0 else "senkt Risiko", delta_color="inverse")
-    d4.metric("PD bei Median-Wert", f"{pd_med:.1%}", f"{(pd_med - pdv) * 100:+.1f} pp", delta_color="inverse")
+    _lab = LABELS_F[FEATURES.index(fk)]
+    d1.metric("Wert der Firma", f"{v:.2f}", f"Typisch (Median): {med:.2f}", delta_color="off",
+              help=f"Der {_lab} dieser Firma, berechnet als {FEATURE_FORMULA[fk]}. "
+                   f"Zum Vergleich der Median aller Firmen in den Trainingsdaten. "
+                   f"{'Kleiner ist besser.' if better == 'low' else 'Größer ist besser.'}")
+    d2.metric("Besser als Vergleichsfirmen", f"{pct:.0%}", "der Stichprobe", delta_color="off",
+              help="Anteil der Firmen in den Trainingsdaten, die bei dieser Kennzahl schlechter abschneiden. "
+                   "100 % = beste Firma, 0 % = schlechteste.")
+    d3.metric("Beitrag zum Risiko", f"{contrib:+.2f}", "erhöht Risiko" if contrib > 0 else "senkt Risiko", delta_color="inverse",
+              help="Wie stark diese Kennzahl die PD der Firma nach oben (+) oder unten (−) schiebt. "
+                   "Dieselben Werte wie in der Grafik 'Beitrag zum Risiko' oben.")
+    d4.metric("PD bei Median-Wert", f"{pd_med:.1%}", f"{(pd_med - pdv) * 100:+.1f} pp", delta_color="inverse",
+              help="So hoch wäre die PD, wenn nur diese Kennzahl auf dem typischen Wert (Median) läge und alles "
+                   "andere gleich bliebe. Zeigt, wie groß der Hebel dieser Kennzahl ist.")
     level = "stark" if pct >= 0.66 else "schwach" if pct <= 0.33 else "durchschnittlich"
     st.caption(f"**Formel:** {FEATURE_FORMULA[fk]}. {FEATURE_INFO[fk][1]}. "
                f"Das Unternehmen ist bei dieser Kennzahl **{level}** (besser als {pct:.0%} der Stichprobe). "
