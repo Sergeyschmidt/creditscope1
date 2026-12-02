@@ -62,7 +62,7 @@ div[data-testid="stDataFrame"]{border:1px solid var(--line);border-radius:12px;o
 .scale{height:10px;border-radius:6px;background:linear-gradient(90deg,#1e8e5a 0%,#c98a1b 45%,#d64545 80%,#9b1c1c 100%);position:relative;margin:16px 0 6px;}
 .scale i{position:absolute;top:-5px;width:5px;height:20px;border-radius:3px;background:var(--ink);transform:translateX(-2px);box-shadow:0 0 0 2px #fff;}
 .ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:64px;padding:0 14px;border-radius:18px;color:#fff;font-size:1.7rem;font-weight:700;margin-top:6px;}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:64px;padding:0 16px;border-radius:18px;color:#fff;font-size:1.7rem;font-weight:700;margin-top:6px;white-space:nowrap;line-height:1;}
 .zone{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600;}
 </style>
 """
@@ -100,7 +100,7 @@ def kpi_cards(pdv: float, rating: str, z: float, zone: str):
 <div class="scale"><i style="left:{_pos(pdv):.1f}%"></i></div>
 <div class="ticks"><span>0 %</span><span>5 %</span><span>10 %</span><span>20 %</span><span>40 %+</span></div></div>
 <div class="kcard"><div class="lab">Rating (intern)</div>
-<div class="badge" style="background:{col}">{rating}</div><div class="sub" style="margin-top:8px">{risk}</div></div>
+<div class="badge" style="background:{col};font-size:{"1.7rem" if len(rating) <= 3 else "1.25rem"}">{rating}</div><div class="sub" style="margin-top:8px">{risk}</div></div>
 <div class="kcard"><div class="lab">Altman Z (Vergleich)</div>
 <div class="big">{z:.2f}</div><span class="zone" style="background:{zc[0]};color:{zc[1]}">{zone}</span></div>
 </div>''', unsafe_allow_html=True)
